@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import axios from "axios";
 import BootcampManagement from "./BootcampManagement";
 
@@ -127,6 +127,48 @@ describe("BootcampManagement", () => {
           },
         });
       }
+      if (url.endsWith("/api/admin/bootcamp/participants/17/subject-performance")) {
+        return Promise.resolve({
+          data: { data: {
+            totals: { completed_tests: 3, correct: 25, wrong: 10, skipped: 7, total_questions: 42, time_taken_seconds: 990, attempts_missing_breakdown: 0 },
+            subjects: [
+              { key: "subject:1", subject: "JAMB Mathematics", completed_tests: 2, correct: 9, wrong: 1, skipped: 2, total_questions: 12, time_taken_seconds: 450, exam_score_percent: 75, highest_score: true },
+              { key: "subject:2", subject: "Use of English", completed_tests: 1, correct: 16, wrong: 9, skipped: 5, total_questions: 30, time_taken_seconds: 540, exam_score_percent: 53.3, highest_score: false },
+            ],
+          } },
+        });
+      }
+      if (url.endsWith("/api/admin/bootcamp/participants")) {
+        return Promise.resolve({
+          data: { data: [
+            { id: 17, full_name: "Sample Participant", phone_raw: "08000000000", completed_cbts_count: 3, total_points: 25 },
+            { id: 18, full_name: "New Participant", phone_raw: "08000000001", completed_cbts_count: 0, total_points: 0 },
+          ] },
+        });
+      }
+      if (url.endsWith("/api/admin/bootcamp/participants/18/subject-performance")) {
+        return Promise.resolve({ data: { data: { totals: { completed_tests: 0 }, subjects: [] } } });
+      }
+      if (url.endsWith("/api/admin/bootcamp/cbts/10")) {
+        return Promise.resolve({
+          data: {
+            data: {
+              cbt: { id: 10, title: "CBT 1 - JAMB Use of English" },
+              attempts: [
+                {
+                  id: 1, rank: 1, full_name: "Sample Student", score: 6, total_questions: 10,
+                  time_taken_seconds: 220,
+                  answer_breakdown: { correct: 6, wrong: 0, skipped: 4 },
+                },
+                {
+                  id: 2, rank: 2, full_name: "Older Attempt", score: 3, total_questions: 10,
+                  time_taken_seconds: 232, answer_breakdown: null,
+                },
+              ],
+            },
+          },
+        });
+      }
       if (url.includes("/api/admin/bootcamp/cbts")) {
         return Promise.resolve({
           data: {
@@ -165,6 +207,49 @@ describe("BootcampManagement", () => {
       expect.stringContaining("/api/admin/classes/all"),
       expect.anything()
     );
+  });
+
+  test("shows each student's counts and distinguishes unavailable counts from zero", async () => {
+    render(<BootcampManagement />);
+    fireEvent.click(await screen.findByRole("button", { name: /Results \(4\)/i }));
+
+    const table = await screen.findByRole("table", { name: /Bootcamp CBT results by student/i });
+    expect(within(table).getByRole("columnheader", { name: "Skipped" })).toBeInTheDocument();
+    const sample = within(table).getByRole("row", { name: /Sample Student/ });
+    expect(within(sample).getAllByRole("cell").slice(3, 7).map((cell) => cell.textContent))
+      .toEqual(["6 / 10", "6", "0", "4"]);
+    const older = within(table).getByRole("row", { name: /Older Attempt/ });
+    expect(within(older).getAllByLabelText("Not available")).toHaveLength(2);
+  });
+
+  test("shows weighted subject performance and time for one student at a time", async () => {
+    render(<BootcampManagement />);
+    fireEvent.click(await screen.findByRole("button", { name: /Participants & PIN Reset/i }));
+    const open = await screen.findByRole("button", { name: "Subject results for Sample Participant" });
+    expect(axios.get).not.toHaveBeenCalledWith(expect.stringContaining("/subject-performance"), expect.anything());
+    fireEvent.click(open);
+    const maths = await screen.findByRole("article", { name: "JAMB Mathematics" });
+    expect(within(maths).getByText("75% exam score")).toBeInTheDocument();
+    expect(within(maths).getByText("Highest exam score")).toBeInTheDocument();
+    expect(maths).toHaveTextContent(/Correct\s*9/i);
+    expect(maths).toHaveTextContent(/Wrong\s*1/i);
+    expect(maths).toHaveTextContent(/Skipped\s*2/i);
+    expect(within(maths).getByText("7m 30s")).toBeInTheDocument();
+    expect(screen.getByText("16m 30s")).toBeInTheDocument();
+    expect(within(screen.getByRole("article", { name: "Use of English" })).queryByText("Highest exam score")).not.toBeInTheDocument();
+    expect(open).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Subject results for New Participant" }));
+    expect(await screen.findByText("No completed Bootcamp tests for this student yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "JAMB Mathematics" })).not.toBeInTheDocument();
+  });
+
+  test("does not show individual subject results to customer support", async () => {
+    localStorage.setItem("staff_role", "csa");
+    render(<BootcampManagement />);
+    fireEvent.click(await screen.findByRole("button", { name: /Participants & PIN Reset/i }));
+    expect(await screen.findByText("Sample Participant")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Subject results for/ })).not.toBeInTheDocument();
   });
 
   test("hides mutating action buttons for read-only COO role while keeping copy links", async () => {

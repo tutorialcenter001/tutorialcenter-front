@@ -5,6 +5,8 @@ import { Icon } from "@iconify/react";
 import logo from "../../assets/images/tutorial_logo.webp";
 import { formatDurationClock } from "../../utils/bootcampUtils.js";
 import MathRenderer from "../../components/common/MathRenderer.jsx";
+import BootcampLeaderboardPanel from "../../components/public/BootcampLeaderboardPanel.jsx";
+import BootcampExamIndemnityCard from "../../components/public/BootcampExamIndemnityCard.jsx";
 
 const CREDENTIALS_KEY = "bootcamp_cbt_credentials";
 
@@ -21,6 +23,7 @@ export default function BootcampCbt() {
 
   // Flow stage: "gate" | "passcode" | "portal" | "test"
   const [stage, setStage] = useState("gate");
+  const [portalTab, setPortalTab] = useState("practice"); // "practice" | "leaderboard"
   const [authTab, setAuthTab] = useState("register"); // "register" | "login"
 
   // Auth form fields
@@ -40,11 +43,14 @@ export default function BootcampCbt() {
   const [record, setRecord] = useState(null);
   const [leaderboard, setLeaderboard] = useState({
     top_three: [],
+    entries: [],
     my_entry: null,
     total_participants: 0,
   });
   const [review, setReview] = useState([]);
   const [showReview, setShowReview] = useState(false);
+  const [indemnityAccepted, setIndemnityAccepted] = useState(false);
+  const [showIndemnityModal, setShowIndemnityModal] = useState(false);
 
   // Test runner state
   const [questions, setQuestions] = useState([]);
@@ -125,7 +131,7 @@ export default function BootcampCbt() {
     setTodayAttempt(data.today_attempt || null);
     setRecord(data.record || null);
     setLeaderboard(
-      data.leaderboard || { top_three: [], my_entry: null, total_participants: 0 }
+      data.leaderboard || { top_three: [], entries: [], my_entry: null, total_participants: 0 }
     );
     setReview(Array.isArray(data.review) ? data.review : []);
   };
@@ -304,6 +310,20 @@ export default function BootcampCbt() {
     });
   };
 
+  const handleRequestStartTest = () => {
+    if (indemnityAccepted) {
+      handleStartTest();
+      return;
+    }
+    setShowIndemnityModal(true);
+  };
+
+  const handleAgreeIndemnityAndStart = () => {
+    setIndemnityAccepted(true);
+    setShowIndemnityModal(false);
+    handleStartTest();
+  };
+
   const handleCopyPin = () => {
     if (!issuedPin) return;
     navigator.clipboard.writeText(issuedPin);
@@ -348,8 +368,19 @@ export default function BootcampCbt() {
   const answeredCount = Object.keys(answers).length;
   const timerMins = Math.floor(remainingSeconds / 60);
   const timerSecs = remainingSeconds % 60;
-  const showRankFourPlus =
-    leaderboard.my_entry && Number(leaderboard.my_entry.rank) > 3;
+  const navItems = [
+    {
+      id: "practice",
+      label: "Exam Practice",
+      icon: "lucide:clipboard-check",
+    },
+    {
+      id: "leaderboard",
+      label: "Leaderboard",
+      icon: "lucide:trophy",
+      badge: leaderboard.my_entry?.rank ? `#${leaderboard.my_entry.rank}` : null,
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-darkMode text-gray-900 dark:text-gray-100 flex flex-col font-sans relative overflow-x-hidden transition-colors">
@@ -407,7 +438,11 @@ export default function BootcampCbt() {
         </div>
       )}
 
-      <main className="flex-1 w-full max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 relative z-10">
+      <main
+        className={`flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 relative z-10 ${
+          stage === "portal" ? "pb-24 md:pb-8" : ""
+        }`}
+      >
         {/* ── STAGE 1: PHONE + NAME + SECRET PIN GATE ────────────────────────── */}
         {stage === "gate" && (
           <div className="max-w-lg mx-auto mt-4 bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-[28px] p-6 sm:p-8 shadow-xl space-y-6">
@@ -591,282 +626,333 @@ export default function BootcampCbt() {
           </div>
         )}
 
-        {/* ── STAGE 3: SINGLE-PAGE RECORD, CBT LAUNCHER & LEADERBOARD ────────── */}
+        {/* ── STAGE 3: PORTAL SHELL (SIDEBAR ON LAPTOP + BOTTOM NAVBAR ON PHONE) ── */}
         {stage === "portal" && (
-          <div className="space-y-6">
-            {authError && (
-              <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-500/20 border border-rose-200 dark:border-rose-400/40 text-rose-700 dark:text-rose-200 text-xs font-bold">
-                {authError}
-              </div>
-            )}
-
-            {/* Action / Current CBT Card */}
-            <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/15 rounded-[28px] p-6 sm:p-7 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#09314F]/8 dark:bg-[#BB9E7F]/15 text-[10px] font-black uppercase tracking-widest text-[#09314F] dark:text-[#BB9E7F]">
-                  {cbt.subject_label} • {cbt.exam_date || cbt.cbt_date}
+          <div className="flex flex-col md:flex-row gap-6 items-start">
+            {/* Laptop / Desktop Sidebar */}
+            <aside
+              aria-label="Bootcamp navigation"
+              className="hidden md:flex md:flex-col w-64 shrink-0 sticky top-24 bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-[28px] p-4 shadow-sm space-y-4"
+            >
+              <div className="px-2 pt-1 pb-3 border-b border-gray-100 dark:border-white/10">
+                <span className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-[#BB9E7F] block">
+                  Candidate
                 </span>
-                <h2 className="text-xl sm:text-2xl font-black text-[#09314F] dark:text-white mt-2">
-                  Welcome, {participant?.full_name}
-                </h2>
-                <p className="text-xs text-gray-500 dark:text-gray-300 mt-1 leading-relaxed">
-                  {attempt?.is_completed
-                    ? `You completed this CBT with ${attempt.score} / ${attempt.total_questions} points in ${formatDurationClock(attempt.time_taken_seconds)}. Come back for the next scheduled exam!`
-                    : alreadyTakenToday
-                    ? `You have already taken and submitted an exam today${todayAttempt?.title ? ` (${todayAttempt.title}: ${todayAttempt.score}/${todayAttempt.total_questions} pts)` : ""}. You cannot take another exam until the next scheduled exam.`
-                    : cbt.is_open
-                    ? `${cbt.questions_count} questions • ${cbt.duration_minutes} minutes • 1 point per correct answer.`
-                    : cbt.closed_reason === "not_started" && cbt.starts_at
-                    ? `This CBT is scheduled to open at ${new Date(cbt.starts_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" })} (WAT).`
-                    : cbt.closed_reason === "expired" && cbt.expires_at
-                    ? `This CBT closed at ${new Date(cbt.expires_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" })} (WAT).`
-                    : "This CBT is currently paused by Admin."}
+                <p className="text-sm font-black text-[#09314F] dark:text-white truncate mt-0.5">
+                  {participant?.full_name}
+                </p>
+                <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-300 truncate">
+                  {cbt.subject_label}
                 </p>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
-                {attempt?.is_completed ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowReview((p) => !p)}
-                    className="px-5 py-3 bg-[#09314F] hover:bg-[#124b78] text-white dark:bg-white/10 dark:hover:bg-white/20 dark:border dark:border-white/20 rounded-2xl text-xs font-black uppercase tracking-wider shadow-sm transition"
-                  >
-                    {showReview ? "Hide Answers" : "Review My Answers"}
-                  </button>
-                ) : alreadyTakenToday ? (
-                  <span className="px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-400/40 text-amber-700 dark:text-amber-200 text-xs font-black uppercase">
-                    Already Taken Today
-                  </span>
-                ) : cbt.is_open ? (
-                  <button
-                    type="button"
-                    disabled={startingTest || cbt.questions_count === 0}
-                    onClick={handleStartTest}
-                    className="px-6 py-3.5 bg-[#09314F] hover:bg-[#124b78] text-white dark:bg-gradient-to-r dark:from-[#BB9E7F] dark:to-[#e0c09e] dark:text-[#09314F] font-black text-xs uppercase tracking-widest rounded-2xl shadow-lg disabled:opacity-50 transition"
-                  >
-                    {startingTest ? "Starting..." : "Start CBT Now"}
-                  </button>
-                ) : (
-                  <span className="px-4 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-500/20 border border-rose-200 dark:border-rose-400/30 text-rose-700 dark:text-rose-200 text-xs font-black uppercase">
-                    CBT Closed
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* My Subject Record: This CBT & Previous CBT */}
-            <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-[28px] p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black uppercase tracking-wider text-[#09314F] dark:text-[#BB9E7F]">
-                  Your {record?.subject_label || cbt.subject_label} Record
-                </h3>
-                <span className="text-[11px] text-gray-500 dark:text-gray-400 font-semibold">
-                  Previous CBT & This CBT
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-gray-200/70 dark:border-white/10">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
-                    Previous CBT
-                  </span>
-                  {record?.last_week ? (
-                    <div className="mt-1.5">
-                      <p className="text-2xl font-black text-[#09314F] dark:text-white">
-                        {record.last_week.score} / {record.last_week.total_questions}{" "}
-                        <span className="text-xs font-bold text-[#BB9E7F]">pts</span>
-                      </p>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                        {record.last_week.title} •{" "}
-                        {formatDurationClock(record.last_week.time_taken_seconds)}
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-sm font-bold text-gray-400 mt-2">
-                      No previous score recorded
-                    </p>
-                  )}
-                </div>
-
-                <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-400/30">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
-                    This CBT
-                  </span>
-                  {record?.this_week ? (
-                    <div className="mt-1.5">
-                      <p className="text-2xl font-black text-emerald-900 dark:text-white">
-                        {record.this_week.score} / {record.this_week.total_questions}{" "}
-                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-300">pts</span>
-                      </p>
-                      <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/80 mt-0.5">
-                        {record.this_week.title} •{" "}
-                        {formatDurationClock(record.this_week.time_taken_seconds)}
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-sm font-bold text-gray-500 dark:text-gray-300 mt-2">
-                      Not completed yet
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Leaderboard: Top 3 + Your Position right after if #4+ */}
-            <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-[28px] p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black uppercase tracking-wider text-[#09314F] dark:text-white flex items-center gap-2">
-                  <Icon icon="lucide:trophy" className="w-5 h-5 text-amber-500 dark:text-amber-400" />
-                  Top Performers — {cbt.title}
-                </h3>
-                <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400">
-                  {leaderboard.total_participants} completed
-                </span>
-              </div>
-
-              {leaderboard.top_three.length === 0 ? (
-                <div className="py-8 text-center text-xs font-bold text-gray-500 dark:text-gray-400 bg-slate-50 dark:bg-black/20 rounded-2xl border border-gray-100 dark:border-white/5">
-                  No completed submissions yet. Be the first to set the high score!
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {leaderboard.top_three.map((entry) => {
-                    const rankBadge =
-                      entry.rank === 1
-                        ? "bg-amber-400 text-black"
-                        : entry.rank === 2
-                        ? "bg-slate-200 text-black"
-                        : "bg-amber-700 text-white";
-
-                    return (
-                      <div
-                        key={`${entry.rank}-${entry.participant_id}`}
-                        className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
-                          entry.is_me
-                            ? "bg-amber-50 dark:bg-amber-400/15 border-amber-300 dark:border-amber-400/60"
-                            : "bg-slate-50 dark:bg-white/5 border-gray-200/70 dark:border-white/10"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 ${rankBadge}`}
-                          >
-                            #{entry.rank}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="font-black text-sm text-gray-900 dark:text-white truncate flex items-center gap-2">
-                              <span>{entry.full_name}</span>
-                              {entry.is_me && (
-                                <span className="px-2 py-0.5 bg-amber-400 text-black text-[9px] font-black rounded uppercase">
-                                  YOU
-                                </span>
-                              )}
-                            </p>
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                              Time: {formatDurationClock(entry.time_taken_seconds)}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <span className="text-lg font-black text-[#09314F] dark:text-[#BB9E7F]">
-                            {entry.score}
-                          </span>
-                          <span className="text-xs text-gray-500 dark:text-gray-400 font-bold">
-                            {" "}
-                            / {entry.total_questions} pts
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {/* If not in Top 3, show student's own position & score immediately after Top 3 */}
-                  {showRankFourPlus && (
-                    <div
-                      data-testid="my-pinned-rank-row"
-                      className="p-4 rounded-2xl border-2 border-[#09314F] dark:border-[#BB9E7F] bg-[#09314F]/5 dark:bg-[#BB9E7F]/15 flex items-center justify-between gap-3 mt-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-9 h-9 rounded-xl bg-[#09314F] text-white dark:bg-[#BB9E7F] dark:text-[#09314F] flex items-center justify-center font-black text-sm shrink-0">
-                          #{leaderboard.my_entry.rank}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-black text-sm text-gray-900 dark:text-white truncate flex items-center gap-2">
-                            <span>{leaderboard.my_entry.full_name}</span>
-                            <span className="px-2 py-0.5 bg-[#09314F] text-white dark:bg-[#BB9E7F] dark:text-[#09314F] text-[9px] font-black rounded uppercase">
-                              YOUR POSITION
-                            </span>
-                          </p>
-                          <p className="text-[11px] text-gray-600 dark:text-gray-300">
-                            Time: {formatDurationClock(leaderboard.my_entry.time_taken_seconds)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="text-lg font-black text-[#09314F] dark:text-white">
-                          {leaderboard.my_entry.score}
-                        </span>
-                        <span className="text-xs text-gray-500 dark:text-gray-300 font-bold">
-                          {" "}
-                          / {leaderboard.my_entry.total_questions} pts
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Optional Post-Submit Answer Review */}
-            {showReview && review.length > 0 && (
-              <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-[28px] p-6 shadow-sm space-y-4">
-                <h3 className="text-sm font-black uppercase tracking-wider text-[#09314F] dark:text-[#BB9E7F]">
-                  Answer Review
-                </h3>
-                <div className="space-y-4">
-                  {review.map((q) => (
-                    <div
-                      key={q.id}
-                      className={`p-4 sm:p-5 rounded-2xl border ${
-                        q.is_correct
-                          ? "bg-emerald-50/70 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/40"
-                          : "bg-rose-50/70 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/40"
+              <nav className="space-y-1.5">
+                {navItems.map((item) => {
+                  const isActive = portalTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setPortalTab(item.id)}
+                      className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all ${
+                        isActive
+                          ? "bg-[#09314F] text-white dark:bg-[#BB9E7F] dark:text-[#09314F] shadow-md"
+                          : "text-gray-600 hover:bg-slate-100 hover:text-[#09314F] dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
                       }`}
                     >
-                      <p
-                        className={`text-xs font-black uppercase mb-1.5 ${
-                          q.is_correct
-                            ? "text-emerald-700 dark:text-emerald-300"
-                            : "text-rose-700 dark:text-rose-300"
-                        }`}
-                      >
-                        Question {q.number} •{" "}
-                        {q.is_correct ? "Correct (+1 pt)" : "Incorrect"}
+                      <span className="flex items-center gap-2.5">
+                        <Icon icon={item.icon} className="w-4 h-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </span>
+                      {item.badge && (
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                            isActive
+                              ? "bg-white/20 text-white dark:bg-[#09314F]/20 dark:text-[#09314F]"
+                              : "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-300"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+
+            {/* Main Section Content */}
+            <div className="flex-1 min-w-0 w-full space-y-6">
+              {authError && (
+                <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-500/20 border border-rose-200 dark:border-rose-400/40 text-rose-700 dark:text-rose-200 text-xs font-bold">
+                  {authError}
+                </div>
+              )}
+
+              {portalTab === "practice" ? (
+                <>
+                  {/* Action / Current CBT Card */}
+                  <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/15 rounded-[28px] p-6 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#09314F]/8 dark:bg-[#BB9E7F]/15 text-[10px] font-black uppercase tracking-widest text-[#09314F] dark:text-[#BB9E7F]">
+                        {cbt.subject_label} • {cbt.exam_date || cbt.cbt_date}
+                      </span>
+                      <h2 className="text-xl sm:text-2xl font-black text-[#09314F] dark:text-white mt-2">
+                        Welcome, {participant?.full_name}
+                      </h2>
+                      <p className="text-xs text-gray-500 dark:text-gray-300 mt-1 leading-relaxed">
+                        {attempt?.is_completed
+                          ? `You completed this CBT with ${attempt.score} / ${attempt.total_questions} points in ${formatDurationClock(attempt.time_taken_seconds)}. Come back for the next scheduled exam!`
+                          : alreadyTakenToday
+                          ? `You have already taken and submitted an exam today${todayAttempt?.title ? ` (${todayAttempt.title}: ${todayAttempt.score}/${todayAttempt.total_questions} pts)` : ""}. You cannot take another exam until the next scheduled exam.`
+                          : cbt.is_open
+                          ? `${cbt.questions_count} questions • ${cbt.duration_minutes} minutes • 1 point per correct answer.`
+                          : cbt.closed_reason === "not_started" && cbt.starts_at
+                          ? `This CBT is scheduled to open at ${new Date(cbt.starts_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" })} (WAT).`
+                          : cbt.closed_reason === "expired" && cbt.expires_at
+                          ? `This CBT closed at ${new Date(cbt.expires_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" })} (WAT).`
+                          : "This CBT is currently paused by Admin."}
                       </p>
-                      <div className="text-sm font-bold text-gray-900 dark:text-white mb-2.5 leading-relaxed">
-                        <MathRenderer text={q.question_text} />
-                      </div>
-                      <p className="text-xs text-gray-600 dark:text-gray-300">
-                        Your Answer:{" "}
-                        <strong className="text-gray-900 dark:text-white">
-                          {q.selected_option || "Skipped"}
-                        </strong>{" "}
-                        • Correct Answer:{" "}
-                        <strong className="text-emerald-700 dark:text-emerald-300">
-                          {q.correct_option}
-                        </strong>
-                      </p>
-                      {q.explanation && (
-                        <div className="text-xs text-gray-600 dark:text-gray-300 mt-2 pt-2 border-t border-black/5 dark:border-white/10 leading-relaxed">
-                          <span className="font-bold text-gray-800 dark:text-gray-200">Explanation: </span>
-                          <MathRenderer text={q.explanation} />
-                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      {attempt?.is_completed ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowReview((p) => !p)}
+                          className="px-5 py-3 bg-[#09314F] hover:bg-[#124b78] text-white dark:bg-white/10 dark:hover:bg-white/20 dark:border dark:border-white/20 rounded-2xl text-xs font-black uppercase tracking-wider shadow-sm transition"
+                        >
+                          {showReview ? "Hide Answers" : "Review My Answers"}
+                        </button>
+                      ) : alreadyTakenToday ? (
+                        <span className="px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-400/40 text-amber-700 dark:text-amber-200 text-xs font-black uppercase">
+                          Already Taken Today
+                        </span>
+                      ) : cbt.is_open ? (
+                        <button
+                          type="button"
+                          disabled={startingTest || cbt.questions_count === 0}
+                          onClick={handleRequestStartTest}
+                          className="px-6 py-3.5 bg-[#09314F] hover:bg-[#124b78] text-white dark:bg-gradient-to-r dark:from-[#BB9E7F] dark:to-[#e0c09e] dark:text-[#09314F] font-black text-xs uppercase tracking-widest rounded-2xl shadow-lg disabled:opacity-50 transition"
+                        >
+                          {startingTest ? "Starting..." : "Start CBT Now"}
+                        </button>
+                      ) : (
+                        <span className="px-4 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-500/20 border border-rose-200 dark:border-rose-400/30 text-rose-700 dark:text-rose-200 text-xs font-black uppercase">
+                          CBT Closed
+                        </span>
                       )}
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
+                  </div>
+
+                  {/* Exam Information Summary */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-2xl p-4 shadow-sm">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 block">
+                        Questions
+                      </span>
+                      <p className="text-lg font-black text-[#09314F] dark:text-white mt-1">
+                        {cbt.questions_count} Items
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-2xl p-4 shadow-sm">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 block">
+                        Time Limit
+                      </span>
+                      <p className="text-lg font-black text-[#09314F] dark:text-white mt-1">
+                        {cbt.duration_minutes} Minutes
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-2xl p-4 shadow-sm">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 block">
+                        Scoring
+                      </span>
+                      <p className="text-lg font-black text-[#09314F] dark:text-white mt-1">
+                        1 pt / Correct
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-2xl p-4 shadow-sm">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 block">
+                        Attempt Policy
+                      </span>
+                      <p className="text-lg font-black text-[#09314F] dark:text-white mt-1">
+                        1 Exam / Day
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Exam Indemnity & Integrity Form */}
+                  <BootcampExamIndemnityCard
+                    mode="inline"
+                    accepted={indemnityAccepted || Boolean(attempt?.is_completed)}
+                    onToggleAccepted={
+                      attempt?.is_completed || alreadyTakenToday
+                        ? undefined
+                        : setIndemnityAccepted
+                    }
+                  />
+
+                  {attempt?.is_completed && (
+                    <section
+                      aria-label="Your answer breakdown"
+                      className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/15 rounded-[28px] p-5 sm:p-6 shadow-sm"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                        <h3 className="text-sm font-black text-[#09314F] dark:text-white">
+                          Answer breakdown
+                        </h3>
+                        <span className="text-xs text-gray-500 dark:text-gray-300">
+                          {attempt.total_questions} total questions
+                        </span>
+                      </div>
+                      {attempt.answer_breakdown ? (
+                        <dl className="grid grid-cols-3 gap-2 text-center">
+                          {[
+                            [
+                              "Correct",
+                              "correct",
+                              "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
+                            ],
+                            [
+                              "Wrong",
+                              "wrong",
+                              "bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200",
+                            ],
+                            [
+                              "Skipped",
+                              "skipped",
+                              "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200",
+                            ],
+                          ].map(([label, field, color]) => (
+                            <div key={field} className={`rounded-xl p-2.5 ${color}`}>
+                              <dt className="text-xs font-semibold">{label}</dt>
+                              <dd className="text-xl font-black tabular-nums">
+                                {attempt.answer_breakdown[field]}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : (
+                        <p className="text-xs text-gray-600 dark:text-gray-300">
+                          The answer breakdown is unavailable for this attempt.
+                        </p>
+                      )}
+                    </section>
+                  )}
+
+                  {/* My Subject Record: This CBT & Previous CBT */}
+                  <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-[28px] p-6 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-black uppercase tracking-wider text-[#09314F] dark:text-[#BB9E7F]">
+                        Your {record?.subject_label || cbt.subject_label} Record
+                      </h3>
+                      <span className="text-[11px] text-gray-500 dark:text-gray-400 font-semibold">
+                        Previous CBT & This CBT
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-gray-200/70 dark:border-white/10">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                          Previous CBT
+                        </span>
+                        {record?.last_week ? (
+                          <div className="mt-1.5">
+                            <p className="text-2xl font-black text-[#09314F] dark:text-white">
+                              {record.last_week.score} / {record.last_week.total_questions}{" "}
+                              <span className="text-xs font-bold text-[#BB9E7F]">pts</span>
+                            </p>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                              {record.last_week.title} •{" "}
+                              {formatDurationClock(record.last_week.time_taken_seconds)}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-sm font-bold text-gray-400 mt-2">
+                            No previous score recorded
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-400/30">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
+                          This CBT
+                        </span>
+                        {record?.this_week ? (
+                          <div className="mt-1.5">
+                            <p className="text-2xl font-black text-emerald-900 dark:text-white">
+                              {record.this_week.score} / {record.this_week.total_questions}{" "}
+                              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-300">pts</span>
+                            </p>
+                            <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/80 mt-0.5">
+                              {record.this_week.title} •{" "}
+                              {formatDurationClock(record.this_week.time_taken_seconds)}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-sm font-bold text-gray-500 dark:text-gray-300 mt-2">
+                            Not completed yet
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Optional Post-Submit Answer Review */}
+                  {showReview && review.length > 0 && (
+                    <div className="bg-white dark:bg-[#09314F] border border-gray-200/80 dark:border-white/10 rounded-[28px] p-6 shadow-sm space-y-4">
+                      <h3 className="text-sm font-black uppercase tracking-wider text-[#09314F] dark:text-[#BB9E7F]">
+                        Answer Review
+                      </h3>
+                      <div className="space-y-4">
+                        {review.map((q) => (
+                          <div
+                            key={q.id}
+                            className={`p-4 sm:p-5 rounded-2xl border ${
+                              q.is_correct
+                                ? "bg-emerald-50/70 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/40"
+                                : "bg-rose-50/70 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/40"
+                            }`}
+                          >
+                            <p
+                              className={`text-xs font-black uppercase mb-1.5 ${
+                                q.is_correct
+                                  ? "text-emerald-700 dark:text-emerald-300"
+                                  : "text-rose-700 dark:text-rose-300"
+                              }`}
+                            >
+                              Question {q.number} •{" "}
+                              {q.is_correct ? "Correct (+1 pt)" : "Incorrect"}
+                            </p>
+                            <div className="text-sm font-bold text-gray-900 dark:text-white mb-2.5 leading-relaxed">
+                              <MathRenderer text={q.question_text} />
+                            </div>
+                            <p className="text-xs text-gray-600 dark:text-gray-300">
+                              Your Answer:{" "}
+                              <strong className="text-gray-900 dark:text-white">
+                                {q.selected_option || "Skipped"}
+                              </strong>{" "}
+                              • Correct Answer:{" "}
+                              <strong className="text-emerald-700 dark:text-emerald-300">
+                                {q.correct_option}
+                              </strong>
+                            </p>
+                            {q.explanation && (
+                              <div className="text-xs text-gray-600 dark:text-gray-300 mt-2 pt-2 border-t border-black/5 dark:border-white/10 leading-relaxed">
+                                <span className="font-bold text-gray-800 dark:text-gray-200">Explanation: </span>
+                                <MathRenderer text={q.explanation} />
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <BootcampLeaderboardPanel cbt={cbt} leaderboard={leaderboard} />
+              )}
+            </div>
           </div>
         )}
 
@@ -1007,6 +1093,49 @@ export default function BootcampCbt() {
           </div>
         )}
       </main>
+
+      {/* Mobile / Phone Bottom Navbar */}
+      {stage === "portal" && (
+        <nav
+          aria-label="Mobile bootcamp navigation"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#09314F]/95 backdrop-blur-lg border-t border-gray-200/80 dark:border-white/10 grid grid-cols-2 px-3 py-2 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]"
+        >
+          {navItems.map((item) => {
+            const isActive = portalTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPortalTab(item.id)}
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition-all ${
+                  isActive
+                    ? "bg-[#09314F]/10 text-[#09314F] dark:bg-[#BB9E7F]/20 dark:text-[#BB9E7F] font-black"
+                    : "text-gray-500 dark:text-gray-300 font-bold"
+                }`}
+              >
+                <div className="relative flex items-center justify-center">
+                  <Icon icon={item.icon} className="w-5 h-5" />
+                  {item.badge && (
+                    <span className="ml-1 px-1.5 py-0.2 rounded-full bg-amber-400 text-[#09314F] text-[9px] font-black">
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[11px] tracking-wide">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* Exam Integrity / Indemnity Notice Modal */}
+      <BootcampExamIndemnityCard
+        mode="modal"
+        isOpen={showIndemnityModal}
+        onClose={() => setShowIndemnityModal(false)}
+        onAgreeAndStart={handleAgreeIndemnityAndStart}
+        startingTest={startingTest}
+      />
 
       {/* Submit Confirmation Modal */}
       {showSubmitConfirm && (

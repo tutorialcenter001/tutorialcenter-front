@@ -104,11 +104,92 @@ describe("BootcampCbt public page", () => {
     fireEvent.click(screen.getByRole("button", { name: /I Have Saved It/i }));
 
     expect(await screen.findByText(/Welcome, Chinedu Okafor/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Exam Indemnity & Integrity Notice/i })
+    ).toBeInTheDocument();
     expect(screen.getByText(/Previous CBT & This CBT/i)).toBeInTheDocument();
     expect(screen.getByText(/Week 1 - JAMB Maths/i)).toBeInTheDocument();
-    expect(screen.getByText("Adaeze N.")).toBeInTheDocument();
+
+    // Switch to Leadership Board from sidebar/bottom navigation
+    const leaderboardButtons = screen.getAllByRole("button", { name: /Leaderboard/i });
+    expect(leaderboardButtons.length).toBeGreaterThanOrEqual(2); // laptop sidebar + mobile bottom navbar
+    fireEvent.click(leaderboardButtons[0]);
+
+    expect(await screen.findByText("Adaeze N.")).toBeInTheDocument();
+    expect(screen.getByText("Tunde B.")).toBeInTheDocument();
+    expect(screen.getByText("Zainab M.")).toBeInTheDocument();
     expect(screen.getByTestId("my-pinned-rank-row")).toHaveTextContent("#7");
     expect(screen.getByTestId("my-pinned-rank-row")).toHaveTextContent("Chinedu Okafor");
+  });
+
+  test("requires agreeing to Exam Indemnity & Integrity Notice before starting CBT", async () => {
+    axios.post
+      .mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: {
+            participant: { id: 20, full_name: "Indemnity Checker", phone: "08019998888" },
+            attempt: null,
+            already_taken_today: false,
+            today_attempt: null,
+            record: {
+              subject_track: "jamb_maths",
+              subject_label: "JAMB Mathematics",
+              last_week: null,
+              this_week: null,
+            },
+            leaderboard: { top_three: [], entries: [], my_entry: null, total_participants: 0 },
+            review: [],
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: {
+            remaining_seconds: 1200,
+            questions: [
+              {
+                id: 1,
+                question_text: "What is $2 + 2$?",
+                options: [
+                  { key: "A", text: "3" },
+                  { key: "B", text: "4" },
+                ],
+              },
+            ],
+          },
+        },
+      });
+
+    render(<BootcampCbt />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /Returning Student/i }));
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. 08012345678/i), {
+      target: { value: "08019998888" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("••••"), {
+      target: { value: "1234" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Continue to My Record & CBT/i }));
+
+    fireEvent.click(await screen.findByRole("button", { name: /Start CBT Now/i }));
+
+    // Should prompt modal first rather than calling /start immediately
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      /Exam Integrity & Indemnity Notice/i
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /I Agree & Start/i }));
+
+    expect(await screen.findByText(/Question 1 of 1/i)).toBeInTheDocument();
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    expect(axios.post).toHaveBeenLastCalledWith(
+      expect.stringContaining("/api/public/bootcamp/cbt/test-cbt-token/start"),
+      expect.any(Object),
+      expect.any(Object)
+    );
   });
 
   test("shows invalid link message when token lookup fails", async () => {
@@ -175,17 +256,18 @@ describe("BootcampCbt public page", () => {
           attempt: {
             id: 99,
             score: 0,
-            total_questions: 1,
+            total_questions: 2,
             time_taken_seconds: 45,
+            answer_breakdown: { correct: 0, wrong: 1, skipped: 1 },
             is_completed: true,
           },
           already_taken_today: true,
-          today_attempt: { cbt_id: 5, title: "Week 2 - JAMB Mathematics", score: 0, total_questions: 1 },
+          today_attempt: { cbt_id: 5, title: "Week 2 - JAMB Mathematics", score: 0, total_questions: 2 },
           record: {
             subject_track: "jamb_maths",
             subject_label: "JAMB Mathematics",
             last_week: null,
-            this_week: { title: "Week 2 - JAMB Mathematics", score: 0, total_questions: 1, time_taken_seconds: 45 },
+            this_week: { title: "Week 2 - JAMB Mathematics", score: 0, total_questions: 2, time_taken_seconds: 45 },
           },
           leaderboard: { top_three: [], my_entry: null, total_participants: 1 },
           review: [
@@ -197,6 +279,14 @@ describe("BootcampCbt public page", () => {
               correct_option: "A",
               is_correct: false,
               explanation: "Cross-multiply: $12 \\times x = 7 \\times 60$, so $x = 35$.",
+            },
+            {
+              id: 2,
+              number: 2,
+              question_text: "A skipped example",
+              selected_option: null,
+              correct_option: "B",
+              is_correct: false,
             },
           ],
         },
@@ -214,10 +304,18 @@ describe("BootcampCbt public page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Continue to My Record & CBT/i }));
 
+    const breakdown = await screen.findByRole("region", { name: /Your answer breakdown/i });
+    expect(breakdown).toHaveTextContent("2 total questions");
+    expect(breakdown).toHaveTextContent(/Correct\s*0/i);
+    expect(breakdown).toHaveTextContent(/Wrong\s*1/i);
+    expect(breakdown).toHaveTextContent(/Skipped\s*1/i);
+
     fireEvent.click(await screen.findByRole("button", { name: /Review My Answers/i }));
 
     expect(await screen.findByText(/Find the value of/i)).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
     expect(container.querySelectorAll(".katex").length).toBeGreaterThanOrEqual(4);
+    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
     expect(container.querySelectorAll(".katex-html .mfrac").length).toBe(2);
     expect(container.textContent).not.toContain("$");
   });

@@ -5,6 +5,7 @@ import StaffDashboardLayout from "../../../components/private/staffs/DashboardLa
 import CreateMasterClassModal from "../../../components/private/staffs/AdminMasterclassModal.jsx";
 import { isReadOnlyStaff } from "../../../utils/roleUtils.js";
 import MathRenderer from "../../../components/common/MathRenderer.jsx";
+import ParticipantSubjectPerformance from "./ParticipantSubjectPerformance.jsx";
 import {
   TRACK_ACCENTS,
   TRACK_BADGE_STYLES,
@@ -81,7 +82,8 @@ export default function BootcampManagement() {
   const API_BASE_URL =
     process.env.REACT_APP_API_URL || "http://tutorialcenter-back.test" || "http://localhost:8000";
   const token = localStorage.getItem("staff_token");
-  const staffRole = (localStorage.getItem("staff_role") || "").toLowerCase();
+  const staffRole = (localStorage.getItem("staff_role") || "").toLowerCase().trim();
+  const canViewSubjectPerformance = staffRole === "admin" || staffRole === "coo";
   const isReadOnly = isReadOnlyStaff(staffRole);
 
   const authHeaders = useMemo(
@@ -152,6 +154,7 @@ export default function BootcampManagement() {
   const [participants, setParticipants] = useState([]);
   const [participantsLoading, setParticipantsLoading] = useState(false);
   const [participantSearch, setParticipantSearch] = useState("");
+  const [expandedPerformanceId, setExpandedPerformanceId] = useState(null);
   const [resetPinResult, setResetPinResult] = useState(null);
 
   // --- FETCH MIRRORED BOOTCAMP SCHEDULES & PLATFORM SUBJECTS ---
@@ -1357,7 +1360,10 @@ export default function BootcampManagement() {
                       type="text"
                       placeholder="Search name or phone number..."
                       value={participantSearch}
-                      onChange={(e) => setParticipantSearch(e.target.value)}
+                      onChange={(e) => {
+                        setExpandedPerformanceId(null);
+                        setParticipantSearch(e.target.value);
+                      }}
                       className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold text-gray-800 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none"
                     />
                   </div>
@@ -1383,36 +1389,67 @@ export default function BootcampManagement() {
                           <th className="py-3.5 px-5">Phone Number</th>
                           <th className="py-3.5 px-5 text-center">CBTs Taken</th>
                           <th className="py-3.5 px-5 text-center">Total Points</th>
-                          {!isReadOnly && <th className="py-3.5 px-5 text-right">Action</th>}
+                          {(canViewSubjectPerformance || !isReadOnly) && (
+                            <th className="py-3.5 px-5 text-right">Actions</th>
+                          )}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                         {participants.map((p) => (
-                          <tr key={p.id} className="hover:bg-gray-50/70 dark:hover:bg-gray-800/30">
-                            <td className="py-3.5 px-5 font-bold text-gray-900 dark:text-white">
-                              {p.full_name}
-                            </td>
-                            <td className="py-3.5 px-5 font-mono text-gray-600 dark:text-gray-300">
-                              {p.phone_raw}
-                            </td>
-                            <td className="py-3.5 px-5 text-center font-bold text-gray-800 dark:text-gray-200">
-                              {p.completed_cbts_count}
-                            </td>
-                            <td className="py-3.5 px-5 text-center font-black text-[#09314F] dark:text-[#BB9E7F]">
-                              {p.total_points} pts
-                            </td>
-                            {!isReadOnly && (
-                              <td className="py-3.5 px-5 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => handleResetParticipantPin(p)}
-                                  className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 rounded-lg font-extrabold text-[11px]"
-                                >
-                                  Reset PIN
-                                </button>
+                          <React.Fragment key={p.id}>
+                            <tr className="hover:bg-gray-50/70 dark:hover:bg-gray-800/30">
+                              <td className="py-3.5 px-5 font-bold text-gray-900 dark:text-white">
+                                {p.full_name}
                               </td>
+                              <td className="py-3.5 px-5 font-mono text-gray-600 dark:text-gray-300">
+                                {p.phone_raw}
+                              </td>
+                              <td className="py-3.5 px-5 text-center font-bold text-gray-800 dark:text-gray-200">
+                                {p.completed_cbts_count}
+                              </td>
+                              <td className="py-3.5 px-5 text-center font-black text-[#09314F] dark:text-[#BB9E7F]">
+                                {p.total_points} pts
+                              </td>
+                              {(canViewSubjectPerformance || !isReadOnly) && (
+                                <td className="py-3.5 px-5">
+                                  <div className="flex flex-wrap justify-end gap-2">
+                                    {canViewSubjectPerformance && (
+                                      <button
+                                        type="button"
+                                        aria-expanded={expandedPerformanceId === p.id}
+                                        aria-controls={expandedPerformanceId === p.id ? "bootcamp-subject-performance-" + p.id : undefined}
+                                        aria-label={"Subject results for " + p.full_name}
+                                        onClick={() => setExpandedPerformanceId((previous) => previous === p.id ? null : p.id)}
+                                        className="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-900/30 text-sky-900 dark:text-sky-200 font-extrabold text-[11px]"
+                                      >
+                                        {expandedPerformanceId === p.id ? "Hide results" : "Subject results"}
+                                      </button>
+                                    )}
+                                    {!isReadOnly && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleResetParticipantPin(p)}
+                                        className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 rounded-lg font-extrabold text-[11px]"
+                                      >
+                                        Reset PIN
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              )}
+                            </tr>
+                            {canViewSubjectPerformance && expandedPerformanceId === p.id && (
+                              <tr>
+                                <td colSpan={5} className="p-3 sm:p-5">
+                                  <ParticipantSubjectPerformance
+                                    participant={p}
+                                    apiBaseUrl={API_BASE_URL}
+                                    authHeaders={authHeaders}
+                                  />
+                                </td>
+                              </tr>
                             )}
-                          </tr>
+                          </React.Fragment>
                         ))}
                       </tbody>
                     </table>
@@ -1877,7 +1914,7 @@ export default function BootcampManagement() {
       {/* ── MODAL: CBT RESULTS & LEADERBOARD ─────────────────────────────────── */}
       {resultsModalCbt && (
         <div className="fixed inset-0 z-[150] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl w-full max-w-2xl max-h-[85vh] border border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-gray-900 rounded-3xl w-full max-w-4xl max-h-[85vh] border border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col overflow-hidden">
             <div className="p-5 bg-[#09314F] text-white flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-widest text-[#BB9E7F]">
@@ -1904,38 +1941,55 @@ export default function BootcampManagement() {
                   No completed submissions yet for this CBT.
                 </p>
               ) : (
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="text-gray-500 dark:text-gray-400 uppercase font-black text-[10px] border-b border-gray-100 dark:border-gray-800">
-                      <th className="py-2.5 pr-3">Rank</th>
-                      <th className="py-2.5 pr-3">Name</th>
-                      <th className="py-2.5 pr-3">Phone</th>
-                      <th className="py-2.5 pr-3 text-center">Points</th>
-                      <th className="py-2.5 text-right">Time</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                    {resultsModalCbt.attempts.map((a) => (
-                      <tr key={a.id}>
-                        <td className="py-3 pr-3 font-black text-[#09314F] dark:text-[#BB9E7F]">
-                          #{a.rank}
-                        </td>
-                        <td className="py-3 pr-3 font-bold text-gray-900 dark:text-white">
-                          {a.full_name}
-                        </td>
-                        <td className="py-3 pr-3 font-mono text-gray-500 dark:text-gray-400">
-                          {a.phone}
-                        </td>
-                        <td className="py-3 pr-3 text-center font-black text-emerald-600 dark:text-emerald-400">
-                          {a.score} / {a.total_questions}
-                        </td>
-                        <td className="py-3 text-right font-mono text-gray-500 dark:text-gray-400">
-                          {formatDurationClock(a.time_taken_seconds)}
-                        </td>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[630px] text-left text-xs">
+                    <caption className="sr-only">Bootcamp CBT results by student</caption>
+                    <thead>
+                      <tr className="text-gray-500 dark:text-gray-400 uppercase font-black text-[10px] border-b border-gray-100 dark:border-gray-800">
+                        <th scope="col" className="py-2.5 pr-3">Rank</th>
+                        <th className="py-2.5 pr-3">Name</th>
+                        <th className="py-2.5 pr-3">Phone</th>
+                        <th scope="col" className="py-2.5 pr-3 text-center whitespace-nowrap">Points / Total</th>
+                        <th scope="col" className="py-2.5 pr-3 text-center">Correct</th>
+                        <th scope="col" className="py-2.5 pr-3 text-center">Wrong</th>
+                        <th scope="col" className="py-2.5 pr-3 text-center">Skipped</th>
+                        <th scope="col" className="py-2.5 text-right">Time</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                      {resultsModalCbt.attempts.map((a) => (
+                        <tr key={a.id}>
+                          <td className="py-3 pr-3 font-black text-[#09314F] dark:text-[#BB9E7F]">
+                            #{a.rank}
+                          </td>
+                          <td className="py-3 pr-3 font-bold text-gray-900 dark:text-white">
+                            {a.full_name}
+                          </td>
+                          <td className="py-3 pr-3 font-mono text-gray-500 dark:text-gray-400">
+                            {a.phone}
+                          </td>
+                          <td className="py-3 pr-3 text-center font-black text-emerald-600 dark:text-emerald-400">
+                            {a.score} / {a.total_questions}
+                          </td>
+                          <td className="py-3 pr-3 text-center font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                            {a.answer_breakdown?.correct ?? a.score}
+                          </td>
+                          {["wrong", "skipped"].map((field) => (
+                            <td key={field} className="py-3 pr-3 text-center font-bold tabular-nums text-gray-700 dark:text-gray-200">
+                              {a.answer_breakdown?.[field] ?? <span aria-label="Not available">—</span>}
+                            </td>
+                          ))}
+                          <td className="py-3 text-right font-mono text-gray-500 dark:text-gray-400">
+                            {formatDurationClock(a.time_taken_seconds)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="mt-3 text-[11px] text-gray-600 dark:text-gray-300">
+                    A dash means the answer count is unavailable. Zero means none.
+                  </p>
+                </div>
               )}
             </div>
           </div>
