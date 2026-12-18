@@ -865,7 +865,7 @@ export default function CourseAdvisorCalendar() {
                                 ? "bg-[#C5A97A] text-white font-extrabold" 
                                 : isCurrentMonth
                                   ? "text-gray-700 dark:text-gray-200"
-                                  : "text-gray-300 dark:text-gray-650"
+                                  : "text-gray-300 dark:text-gray-600"
                             }`}
                           >
                             {date.getDate()}
@@ -1149,14 +1149,14 @@ export default function CourseAdvisorCalendar() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-4 text-slate-650 dark:text-slate-350">
+              <div className="flex items-center gap-4 text-slate-700 dark:text-white">
                 <Icon icon="mdi:calendar" className="w-5 h-5 shrink-0 text-[#C5A97A]" />
                 <span className="text-[14px] font-bold">
                   {new Date(selectedSession.session_date).toLocaleDateString("en-US", { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 text-slate-650 dark:text-slate-350">
+              <div className="flex items-center gap-4 text-slate-700 dark:text-white">
                 <Icon icon="mdi:clock" className="w-5 h-5 shrink-0 text-[#C5A97A]" />
                 <span className="text-[14px] font-bold">
                   {formatTimeRange(selectedSession.starts_at, selectedSession.ends_at)}
@@ -1220,7 +1220,7 @@ export default function CourseAdvisorCalendar() {
                     placeholder="https://youtube.com/watch?v=..."
                     value={videoLink}
                     onChange={(e) => setVideoLink(e.target.value)}
-                    className="w-full pl-12 pr-4 py-3 bg-slate-50 dark:bg-black/20 border border-gray-250 dark:border-white/10 rounded-2xl text-[14px] font-bold text-[#1F2937] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F2843]/10 focus:border-[#0F2843] transition-all"
+                    className="w-full pl-12 pr-4 py-3 bg-slate-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-2xl text-[14px] font-bold text-[#1F2937] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F2843]/10 focus:border-[#0F2843] transition-all"
                   />
                 </div>
 

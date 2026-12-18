@@ -455,11 +455,14 @@ export default function GuardianPayments() {
 
     const paystackMetadata = {
       type: "course_renewal",
+      is_renewal: true,
       student_id: selectedWardId,
       guardian_id: guardian?.id,
       courses: [
         {
           course_id: targetCourseId,
+          course_enrollment_id: targetEnrollmentId ? Number(targetEnrollmentId) : undefined,
+          is_renewal: true,
           billing_cycle: billingCycle,
           price: finalAmount,
           subjects: sanitizedRenewalSubjects,
@@ -471,6 +474,7 @@ export default function GuardianPayments() {
       amount: finalAmount,
       selectedDuration: DURATION_PLANS[billingCycle]?.label || billingCycle,
       email: payerEmail,
+      reference: `TC-GREN-${Date.now()}-${selectedWardId}`,
       metadata: paystackMetadata,
       bankEnrollments: [
         {
@@ -556,6 +560,7 @@ export default function GuardianPayments() {
       courses: [
         {
           course_id: selectedCourse.id,
+          course_enrollment_id: targetEnrollmentId ? Number(targetEnrollmentId) : undefined,
           billing_cycle: configuredDuration,
           price: finalAmount,
           subjects: sanitizedEnrolledSubjects,
@@ -567,6 +572,7 @@ export default function GuardianPayments() {
       amount: finalAmount,
       selectedDuration: configDurationPlan?.label || configuredDuration,
       email: payerEmail,
+      reference: `TC-GADD-${Date.now()}-${selectedWardId}`,
       metadata: paystackMetadata,
       bankEnrollments: targetEnrollmentId ? [
         {
@@ -1366,6 +1372,7 @@ export default function GuardianPayments() {
           selectedDuration={paymentModalConfig.selectedDuration}
           amount={paymentModalConfig.amount}
           email={paymentModalConfig.email}
+          reference={paymentModalConfig.reference}
           metadata={paymentModalConfig.metadata}
           bankEnrollments={paymentModalConfig.bankEnrollments}
           studentId={paymentModalConfig.studentId}

@@ -23,59 +23,37 @@ jest.mock("../../../components/private/staffs/DashboardLayout.jsx", () => ({
   ),
 }));
 
-describe("AdminHelp", () => {
-  test("renders Admin Payment Help heading, link to payments, and bank transfer review guide", () => {
+describe("AdminHelp Hub", () => {
+  test("renders Admin Help hub linking to Student Management System and Admin Payment Help", () => {
     render(<AdminHelp />);
 
     const layout = screen.getByTestId("staff-dashboard-layout");
     expect(layout).toHaveAttribute("data-pagetitle", "Admin Help");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /Admin Payment Help/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 2, name: /Bank Transfer Reviews/i })
+      screen.getByRole("heading", { level: 1, name: /Admin Operations Help Center/i })
     ).toBeInTheDocument();
 
-    const paymentsLink = screen.getByRole("link", { name: /Open Payments/i });
-    expect(paymentsLink).toHaveAttribute("href", "/staffs/payments");
+    expect(
+      screen.getByRole("heading", { level: 3, name: /Student Management System/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Open Student Management Guide/i })
+    ).toHaveAttribute("href", "/staffs/help/student-management");
 
     expect(
-      screen.getByText("Help: How bank transfer reviews work")
+      screen.getByRole("heading", { level: 3, name: /Admin Payment Help/i })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Open Payment Guide/i })
+    ).toHaveAttribute("href", "/staffs/help/payments");
   });
 
-  test("renders the 3-step transfer flow diagram and status glossary", () => {
+  test("shows planned upcoming guides as disabled Soon cards", () => {
     render(<AdminHelp />);
 
-    expect(screen.getByText("From reference to approval")).toBeInTheDocument();
-    expect(screen.getByText("1 · Initiated")).toBeInTheDocument();
-    expect(screen.getByText("2 · Awaiting confirmation")).toBeInTheDocument();
-    expect(screen.getByText("3 · Approved")).toBeInTheDocument();
-
-    expect(screen.getByText("Initiated")).toBeInTheDocument();
-    expect(screen.getByText("Awaiting confirmation")).toBeInTheDocument();
-    expect(screen.getByText("Approved")).toBeInTheDocument();
-    expect(screen.getByText("Rejected")).toBeInTheDocument();
-    expect(screen.getByText("Cancelled / refunded")).toBeInTheDocument();
-  });
-
-  test("renders approval instructions and JAMB vs WAEC verification example", () => {
-    render(<AdminHelp />);
-
-    expect(
-      screen.getByText("How to approve a verified transfer")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Example: One student, two courses, one confirmed credit"
-      )
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("JAMB · Bank credit matched")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("WAEC · No matching credit")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Courses & Curriculum")).toBeInTheDocument();
+    expect(screen.getByText("Exams & Past Questions")).toBeInTheDocument();
+    expect(screen.getAllByText("Soon").length).toBeGreaterThanOrEqual(2);
   });
 });

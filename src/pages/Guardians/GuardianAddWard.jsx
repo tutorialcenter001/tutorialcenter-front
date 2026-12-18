@@ -629,6 +629,10 @@ export default function GuardianAddWard() {
     const planMonths = DURATION_PLANS[selectedDuration]?.months || 3;
     const coursesMeta = active.map((c) => ({
       course_id: c.id,
+      course_enrollment_id:
+        active.length === 1 && stagedEnrollment?.enrollment_id
+          ? Number(stagedEnrollment.enrollment_id)
+          : undefined,
       billing_cycle: selectedDuration,
       price: Number(c.price || 0) <= 0 ? 0 : Math.max(100, calculatePlanPrice(Number(c.price || 0), planMonths)),
       subjects: selectedSubjectsByCourse[c.id] || [],
@@ -647,7 +651,7 @@ export default function GuardianAddWard() {
       student_id: createdWard.id,
       courses: coursesMeta,
     };
-  }, [createdWard, courses, selectedCourseIds, selectedDuration, selectedSubjectsByCourse, guardian]);
+  }, [createdWard, courses, selectedCourseIds, selectedDuration, selectedSubjectsByCourse, guardian, stagedEnrollment?.enrollment_id]);
 
   // ── Open & Close Payment Gateway Modals (Matching Guardian Flow) ────────────
   const openGateway = (selected) => {
@@ -658,7 +662,7 @@ export default function GuardianAddWard() {
     }
     setGateway(selected);
     setPaymentError("");
-    setPaystackRef(stagedEnrollment?.reference || `TC-G-${Date.now()}`);
+    setPaystackRef(`TC-G-${Date.now()}-${createdWard.id}`);
     setShowPayModal(true);
   };
 

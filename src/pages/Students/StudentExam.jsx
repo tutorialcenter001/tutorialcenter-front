@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import axios from "axios";
 import { useLocation } from "react-router-dom";
 import DashboardLayout from "../../components/private/Students/DashboardLayout.jsx";
@@ -8,6 +8,8 @@ import ExamInterface from "../../components/private/Students/StudentsExamFlow/Ex
 import ExamHistory from "../../components/private/Students/StudentsExamFlow/ExamHistory.jsx";
 import { StreakFire, getStreakFlameStyles, calculatePracticeStreak } from "../../components/private/Students/StudentsExamFlow/StreakFire.jsx";
 import { StreakLightning, getStreakLightningStyles } from "../../components/private/Students/StudentsExamFlow/StreakLightning.jsx";
+
+import { getJambRegisteredSubjects, getJambSubjectScope, getLinkedJambPaymentSubjects, isJambCourse } from "./jambSubjectScope.js";
 
 export default function StudentExam() {
   const { token: authToken } = useAuth();
@@ -33,12 +35,10 @@ export default function StudentExam() {
   const [jambSubjectYears, setJambSubjectYears] = useState({}); // { [subjectId]: exam_year_id }
   const [activeJambSubjectId, setActiveJambSubjectId] = useState(null);
 
-  const isJambSelected = Boolean(
-    selectedCourse &&
-    (
-      String(selectedCourse.title || selectedCourse.name || "").toUpperCase().includes("JAMB") ||
-      String(selectedCourse.course?.title || "").toUpperCase().includes("JAMB")
-    )
+  const isJambSelected = isJambCourse(selectedCourse);
+  const selectedJambScope = useMemo(
+    () => isJambSelected ? getJambSubjectScope(selectedCourse, availableExams) : null,
+    [selectedCourse, availableExams, isJambSelected]
   );
 
 
@@ -264,7 +264,9 @@ export default function StudentExam() {
                 banner: courseObj.banner || enrollmentObj.banner || p.banner || p.course_banner,
                 status: 'active',
                 billing_cycle: p.billing_cycle || enrollmentObj.billing_cycle,
-                subjects: enrollmentObj.subjects || p.subjects || courseObj.subjects || []
+                subjects: isJambCourse({ course: courseObj, title: p.course_title || p.course_name })
+                  ? getLinkedJambPaymentSubjects(p, cid)
+                  : enrollmentObj.subjects || p.subjects || courseObj.subjects || []
               });
             }
           }
@@ -331,6 +333,10 @@ export default function StudentExam() {
 
   // Derive unique, deduplicated subjects that actually have exams in availableExams for the selected course
   const getAvailableSubjectsForCourse = (course) => {
+    if (isJambCourse(course)) {
+      return (course === selectedCourse && selectedJambScope
+        ? selectedJambScope : getJambSubjectScope(course, availableExams)).available;
+    }
     if (!course || !availableExams || availableExams.length === 0) return [];
 
     // All subject IDs assigned to this course from database mapping
@@ -370,6 +376,10 @@ export default function StudentExam() {
   // Registered subjects in this course that do not have any uploaded ExamYear in availableExams yet
   const getUnavailableRegisteredSubjectsForCourse = (course) => {
     if (!course) return [];
+    if (isJambCourse(course)) {
+      return (course === selectedCourse && selectedJambScope
+        ? selectedJambScope : getJambSubjectScope(course, availableExams)).unavailable;
+    }
     const courseSubjects = course.subjects || course.course?.subjects || [];
     const available = getAvailableSubjectsForCourse(course);
     const availableIds = new Set(available.map((s) => String(s.id)));
@@ -442,11 +452,12 @@ export default function StudentExam() {
     if (!availableExams || availableExams.length === 0) return [];
     
     // Find all exams matching this subject
-    const matched = availableExams.filter(
-      (exam) =>
-        String(exam.subject_id) === String(subjectId) ||
-        String(exam.subject?.id) === String(subjectId)
-    );
+    const matched = selectedJambScope
+      ? selectedJambScope.examsBySubject.get(String(subjectId)) || []
+      : availableExams.filter(
+          (exam) => String(exam.subject_id) === String(subjectId) ||
+            String(exam.subject?.id) === String(subjectId)
+        );
 
     // Extract year information securely
     const yearsMapped = matched.map((exam) => {
@@ -541,8 +552,7 @@ export default function StudentExam() {
     setSelectedJambPaperTypes({});
     setSelectedPaperType("");
     setActiveJambSubjectId(null);
-    const isJamb = String(course?.title || course?.name || course?.course?.title || "").toUpperCase().includes("JAMB");
-    if (isJamb) {
+    if (isJambCourse(course)) {
       setTimer("120");
     } else {
       setTimer("50");
@@ -552,7 +562,7 @@ export default function StudentExam() {
   // Toggle any registered JAMB subject equally (up to Math.min(4, registeredSubjects.length))
   const handleToggleJambSubject = (subject) => {
     const registeredCount = selectedCourse ? getAvailableSubjectsForCourse(selectedCourse).length : 0;
-    const maxSelectable = Math.min(4, registeredCount) || 4;
+    const maxSelectable = Math.min(4, registeredCount);
 
     setJambSelectedSubjects((prev) => {
       const exists = prev.some((s) => String(s.id) === String(subject.id));
@@ -708,23 +718,31 @@ export default function StudentExam() {
     // 1. JAMB Registered Subjects Launch Flow (1 to 4 subjects)
     if (isJambSelected) {
       const availableJambSubjects = getAvailableSubjectsForCourse(selectedCourse);
-      const requiredCount = Math.min(4, availableJambSubjects.length);
-      if (requiredCount === 0) {
+      const maxSelectable = Math.min(4, availableJambSubjects.length);
+      if (maxSelectable === 0) {
         setToast({
           type: "error",
           message: "No practice exams are currently available for your registered JAMB subjects.",
         });
         return;
       }
-      if (jambSelectedSubjects.length !== requiredCount) {
+      if (jambSelectedSubjects.length < 1 || jambSelectedSubjects.length > maxSelectable) {
         setToast({
           type: "warning",
-          message: `Please select ${requiredCount} ${requiredCount === 1 ? "subject" : "subjects"} for your JAMB practice (currently selected: ${jambSelectedSubjects.length} of ${requiredCount}).`,
+          message: maxSelectable === 1
+            ? "Select one registered subject to continue."
+            : `Select between 1 and ${maxSelectable} registered subjects to continue.`,
         });
         return;
       }
 
       const selectedList = jambSelectedSubjects;
+      const availableIds = new Set(availableJambSubjects.map((subject) => String(subject.id)));
+      if (selectedList.some((subject) => !availableIds.has(String(subject.id)))) {
+        setJambSelectedSubjects((current) => current.filter((subject) => availableIds.has(String(subject.id))));
+        setToast({ type: "warning", message: "Your available JAMB subjects changed. Please review your selection." });
+        return;
+      }
       const examYearIds = [];
 
       for (const sub of selectedList) {
@@ -1319,7 +1337,7 @@ export default function StudentExam() {
                       </h4>
                       <p className="text-[11px] text-gray-400 leading-relaxed">
                         {selectedCourse && isJambSelected
-                          ? `Select ${Math.min(4, getAvailableSubjectsForCourse(selectedCourse).length) || 4} of your registered JAMB subjects.`
+                          ? "Pick one or more registered JAMB subjects, up to four."
                           : selectedCourse
                             ? "Choose one subject to practise at a time."
                             : "JAMB lets you combine up to four registered subjects. O’Level uses one at a time."}
@@ -1548,7 +1566,7 @@ export default function StudentExam() {
                           >
                             <span className="inline-flex items-center gap-1.5 font-bold">
                               <Icon icon="lucide:layers" className="w-3.5 h-3.5 text-[#C5A97A]" />
-                              <span>{item.subjects?.length || 0} Subjects Enrolled</span>
+                              <span>{isJambCourse(item) ? getJambRegisteredSubjects(item).length : (item.subjects?.length || 0)} Subjects Enrolled</span>
                             </span>
                             <span
                               className={`text-[11px] font-bold ${
@@ -1570,7 +1588,9 @@ export default function StudentExam() {
             {selectedCourse && isJambSelected && (() => {
               const availableJambSubjects = getAvailableSubjectsForCourse(selectedCourse);
               const unavailableJambSubjects = getUnavailableRegisteredSubjectsForCourse(selectedCourse);
-              const targetJambCount = Math.min(4, availableJambSubjects.length);
+              const maxJambCount = Math.min(4, availableJambSubjects.length);
+              const selectedJambCount = jambSelectedSubjects.length;
+              const canChooseYears = selectedJambCount >= 1 && selectedJambCount <= maxJambCount;
               return (
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="space-y-3">
@@ -1579,13 +1599,15 @@ export default function StudentExam() {
                       02 · Choose your registered JAMB subjects
                     </h4>
                     <span role="status" className="text-xs font-bold text-[#09314F] dark:text-white">
-                      {jambSelectedSubjects.length} of {targetJambCount} selected
+                      {selectedJambCount} selected · up to {maxJambCount}
                     </span>
                   </div>
                   <p className="text-xs text-gray-600 dark:text-gray-300">
-                    {targetJambCount > 0
-                      ? `Tap ${targetJambCount} ${targetJambCount === 1 ? "subject" : "subjects"} from your registered list below in any order. Tap a selected subject again to remove it.`
-                      : "Only subjects you registered for JAMB with available past questions appear here."}
+                    {maxJambCount > 0
+                      ? maxJambCount === 1
+                        ? "Tap the available subject to choose its exam year."
+                        : `Choose 1–${maxJambCount} subjects in any order. You can choose an exam year as soon as you select one.`
+                      : "Only your registered JAMB subjects are listed here. Subjects without past questions are marked below."}
                   </p>
                   {availableJambSubjects.length === 0 && unavailableJambSubjects.length === 0 ? (
                     <div role="status" className="p-6 text-center bg-gray-50 dark:bg-gray-800/30 rounded-3xl border border-dashed border-gray-200 dark:border-gray-700">
@@ -1653,7 +1675,7 @@ export default function StudentExam() {
                 </div>
 
                 {/* Sub-Configuration (Year & Timer) for JAMB */}
-                {targetJambCount > 0 && jambSelectedSubjects.length === targetJambCount && (() => {
+                {canChooseYears && (() => {
                   const selectedList = jambSelectedSubjects;
                   const activeSub = selectedList.find((s) => String(s.id) === String(activeJambSubjectId)) || selectedList[0];
                   const activeYears = activeSub ? getAvailableYearsForSubject(activeSub.id) : [];

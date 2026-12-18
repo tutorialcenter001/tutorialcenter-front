@@ -1,64 +1,62 @@
 import { Link } from "react-router-dom";
 import {
+  ArrowRightIcon,
+  BookOpenIcon,
+  ClipboardDocumentCheckIcon,
   CreditCardIcon,
   QuestionMarkCircleIcon,
+  UserGroupIcon,
 } from "@heroicons/react/24/outline";
 import StaffDashboardLayout from "../../../components/private/staffs/DashboardLayout.jsx";
 
-const TRANSFER_FLOW_STEPS = [
+const HELP_MODULES = [
   {
-    step: "1 · Initiated",
-    description: "Reference created",
-    cardClass:
-      "rounded-lg bg-slate-100 p-3 text-slate-900 dark:bg-slate-700 dark:text-white",
+    id: "student-management",
+    title: "Student Management System",
+    category: "Operations & Enrollment",
+    description:
+      "Complete button-by-button manual covering the Student Directory, Profile Modal, Recover / Create / Extend subpages, subject changes, JAMB repairs, and error troubleshooting.",
+    to: "/staffs/help/student-management",
+    ctaLabel: "Open Student Management Guide",
+    icon: UserGroupIcon,
+    badge: "Live",
+    highlights: [
+      "Every button across Manage Students, Profile Modal, Recover, Extend / Renew & Create",
+      "Subject Add / Swap / Remove, JAMB repair & manual resolution rules",
+      "Exact step-by-step recovery guide for common errors",
+    ],
   },
   {
-    step: "2 · Awaiting confirmation",
-    description: "Payer marks it paid",
-    cardClass:
-      "rounded-lg bg-amber-50 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-100",
-  },
-  {
-    step: "3 · Approved",
-    description: "Admin verifies the bank credit and approves",
-    cardClass:
-      "rounded-lg bg-emerald-50 p-3 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100",
-  },
-];
-
-const TRANSFER_STATUS_GLOSSARY = [
-  {
-    term: "Initiated",
-    definition:
-      "A transfer reference was created. The payer has not marked it as paid. This does not tell you whether the money reached the bank.",
-  },
-  {
-    term: "Awaiting confirmation",
-    definition:
-      "The payer marked the transfer as paid. Check that the money actually arrived before approving.",
-  },
-  {
-    term: "Approved",
-    definition:
-      "The transfer is recorded as confirmed in Tutorial Center. Do not approve it again.",
-  },
-  {
-    term: "Rejected",
-    definition:
-      "The transfer was not approved. Open its details to read the review reason.",
-  },
-  {
-    term: "Cancelled / refunded",
-    definition:
-      "The payment is closed. Open its details to check which status applies.",
+    id: "payments",
+    title: "Admin Payment Help",
+    category: "Finance & Reconciliation",
+    description:
+      "Operational guidelines and visual walkthroughs for reviewing direct bank transfers, multi-course guardian credits, and transfer approval checklists.",
+    to: "/staffs/help/payments",
+    ctaLabel: "Open Payment Guide",
+    icon: CreditCardIcon,
+    badge: "Live",
+    highlights: [
+      "3-step flow from transfer reference to confirmed bank approval",
+      "Status definitions (Initiated, Awaiting confirmation, Approved, Rejected)",
+      "Multi-course verification examples & reconciliation rules",
+    ],
   },
 ];
 
-const APPROVAL_CHECKLIST_STEPS = [
-  "Search by reference. Check the student or ward, the course, and the amount. A guardian payment may cover more than one course or ward under one reference. If several rows share the reference, verify the full bank credit against the combined amount and confirm which wards and courses it covers. If you cannot confirm the whole group, leave it for reconciliation.",
-  "Match the transfer against the actual credit in the bank account. A screenshot, a listed course, or a claim is not proof that the funds arrived.",
-  "As an admin, select Review, then Approve. Enter the confirmed amount and select Approve payment. You can review an Initiated transfer without waiting for the payer to claim it once you have verified the credit.",
-  "Refresh and confirm the same payment shows Approved. If two rows disagree, compare the payment ID as well as the reference before acting again.",
+const UPCOMING_MODULES = [
+  {
+    id: "courses-lessons",
+    title: "Courses & Curriculum",
+    description: "Subject mapping, modules, lessons, and exam track setup.",
+    icon: BookOpenIcon,
+  },
+  {
+    id: "exams-assessments",
+    title: "Exams & Past Questions",
+    description: "Question bank uploads, equation formatting, and CBT publishing.",
+    icon: ClipboardDocumentCheckIcon,
+  },
 ];
 
 export default function AdminHelp() {
@@ -70,130 +68,132 @@ export default function AdminHelp() {
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#BB9E7F]">
                 <QuestionMarkCircleIcon className="w-4 h-4" />
-                <span>Tutorial Center · Admin Help</span>
+                <span>Tutorial Center · Admin Help Hub</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold text-[#09314F] dark:text-white">
-                Admin Payment Help
+                Admin Operations Help Center
               </h1>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                Operational guidelines and visual walkthroughs for reviewing direct bank transfers.
+              <p className="text-sm text-gray-600 dark:text-gray-300 max-w-2xl">
+                Choose a department guide below to inspect every subpage, button function, workflow rule, and error resolution step.
               </p>
             </div>
-
-            <Link
-              to="/staffs/payments"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#09314F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0c3f66] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09314F]"
-            >
-              <CreditCardIcon className="w-4 h-4" />
-              <span>Open Payments</span>
-            </Link>
           </div>
         </section>
 
         <section
-          aria-labelledby="bank-transfer-reviews-heading"
-          className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6 shadow-sm"
+          aria-labelledby="available-guides-heading"
+          className="space-y-4"
         >
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Finance &amp; Reconciliation
-            </p>
+          <div className="flex items-center justify-between">
             <h2
-              id="bank-transfer-reviews-heading"
-              className="text-xl font-bold text-[#09314F] dark:text-white"
+              id="available-guides-heading"
+              className="text-sm font-black uppercase tracking-wider text-gray-500 dark:text-gray-400"
             >
-              Bank Transfer Reviews
+              Available Admin Guides
             </h2>
+            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+              {HELP_MODULES.length} active guides
+            </span>
           </div>
 
-          <details
-            open
-            className="mt-5 rounded-2xl border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/40"
-          >
-            <summary className="cursor-pointer rounded-2xl px-4 py-3 text-sm font-bold text-[#09314F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-white">
-              Help: How bank transfer reviews work
-            </summary>
-
-            <div className="space-y-4 border-t border-gray-200 px-4 py-4 text-sm leading-relaxed text-gray-700 dark:border-gray-700 dark:text-gray-200">
-              <p>
-                The Bank Transfer Reviews queue on the Payments page is for direct transfers to Tutorial Center. For a Paystack payment, including a transfer made inside Paystack checkout, search the main payments table by its reference.
-              </p>
-
-              <figure
-                className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
-                data-guide-flow="true"
-              >
-                <figcaption className="mb-2 font-bold text-[#09314F] dark:text-white">
-                  From reference to approval
-                </figcaption>
-                <ol
-                  className="grid gap-2 sm:grid-cols-3"
-                  aria-label="Typical direct transfer review"
+          <div className="grid gap-5 md:grid-cols-2">
+            {HELP_MODULES.map((mod) => {
+              const IconComponent = mod.icon;
+              return (
+                <article
+                  key={mod.id}
+                  className="flex flex-col justify-between rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6 shadow-sm hover:shadow-md transition"
                 >
-                  {TRANSFER_FLOW_STEPS.map(({ step, description, cardClass }) => (
-                    <li key={step} className={cardClass}>
-                      <span className="block text-xs font-bold uppercase">
-                        {step}
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="inline-flex items-center justify-center rounded-xl bg-[#09314F]/10 dark:bg-[#BB9E7F]/15 p-3 text-[#09314F] dark:text-[#BB9E7F]">
+                        <IconComponent className="w-6 h-6" />
+                      </div>
+                      <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        {mod.badge}
                       </span>
-                      {description}
-                    </li>
-                  ))}
-                </ol>
-                <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
-                  Step 2 is optional if an admin already verified the bank credit for the exact transfer.
-                </p>
-              </figure>
+                    </div>
 
-              <dl className="grid gap-3 sm:grid-cols-2">
-                {TRANSFER_STATUS_GLOSSARY.map(({ term, definition }) => (
-                  <div
-                    key={term}
-                    className="rounded-xl border border-gray-200/80 dark:border-gray-700/80 bg-white/70 dark:bg-gray-800/50 p-3"
-                  >
-                    <dt className="font-bold text-[#09314F] dark:text-white">
-                      {term}
-                    </dt>
-                    <dd className="mt-1 text-gray-600 dark:text-gray-300">
-                      {definition}
-                    </dd>
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#BB9E7F]">
+                        {mod.category}
+                      </p>
+                      <h3 className="mt-1 text-xl font-bold text-[#09314F] dark:text-white">
+                        {mod.title}
+                      </h3>
+                      <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                        {mod.description}
+                      </p>
+                    </div>
+
+                    <ul className="space-y-1.5 text-xs text-gray-600 dark:text-gray-300 border-t border-gray-100 dark:border-gray-800 pt-3">
+                      {mod.highlights.map((item) => (
+                        <li key={item} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BB9E7F] shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                ))}
-              </dl>
 
-              <div>
-                <p className="font-bold text-[#09314F] dark:text-white">
-                  How to approve a verified transfer
-                </p>
-                <ol className="mt-2 list-decimal space-y-1.5 pl-5">
-                  {APPROVAL_CHECKLIST_STEPS.map((stepText, index) => (
-                    <li key={index}>{stepText}</li>
-                  ))}
-                </ol>
-              </div>
-
-              <figure
-                className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
-                data-guide-example="true"
-              >
-                <figcaption className="mb-2 font-bold text-[#09314F] dark:text-white">
-                  Example: One student, two courses, one confirmed credit
-                </figcaption>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-lg bg-emerald-50 p-3 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100">
-                    <strong className="block">JAMB · Bank credit matched</strong>
-                    Approve the JAMB reference if it is not already approved.
+                  <div className="mt-6 pt-3 border-t border-gray-100 dark:border-gray-800">
+                    <Link
+                      to={mod.to}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#09314F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0c3f66] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09314F]"
+                    >
+                      <span>{mod.ctaLabel}</span>
+                      <ArrowRightIcon className="w-4 h-4" />
+                    </Link>
                   </div>
-                  <div className="rounded-lg bg-amber-50 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-100">
-                    <strong className="block">WAEC · No matching credit</strong>
-                    Leave WAEC open. Do not reuse the JAMB credit.
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="upcoming-guides-heading"
+          className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-6 space-y-4"
+        >
+          <div>
+            <h2
+              id="upcoming-guides-heading"
+              className="text-sm font-black uppercase tracking-wider text-gray-500 dark:text-gray-400"
+            >
+              Planned Documentation (Coming Soon)
+            </h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Additional operational manuals will unlock here as they are published.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {UPCOMING_MODULES.map((item) => {
+              const IconComponent = item.icon;
+              return (
+                <div
+                  key={item.id}
+                  aria-disabled="true"
+                  className="flex items-start gap-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-800/40 p-4 opacity-70 cursor-not-allowed select-none"
+                >
+                  <IconComponent className="w-5 h-5 text-gray-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-gray-700 dark:text-gray-300">
+                        {item.title}
+                      </span>
+                      <span className="rounded bg-gray-200 dark:bg-gray-700 px-1.5 py-0.5 text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400">
+                        Soon
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      {item.description}
+                    </p>
                   </div>
                 </div>
-                <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
-                  If the payer says they already sent the WAEC transfer, check its existing reference. Do not ask them to pay again while you check.
-                </p>
-              </figure>
-            </div>
-          </details>
+              );
+            })}
+          </div>
         </section>
       </div>
     </StaffDashboardLayout>

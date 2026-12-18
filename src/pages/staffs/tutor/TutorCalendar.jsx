@@ -550,7 +550,7 @@ export default function TutorCalendar() {
                   </button>
                   <button
                     onClick={handleToday}
-                    className="px-2 py-1 text-[9px] font-black uppercase text-gray-650 dark:text-gray-300 hover:bg-white dark:hover:bg-white/10 rounded-lg transition-all"
+                    className="px-2 py-1 text-[9px] font-black uppercase text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-white/10 rounded-lg transition-all"
                   >
                     Today
                   </button>
@@ -618,7 +618,7 @@ export default function TutorCalendar() {
                                   ? "bg-[#C5A97A] text-white font-extrabold" 
                                   : isCurrentMonth
                                     ? "text-gray-700 dark:text-gray-200"
-                                    : "text-gray-300 dark:text-gray-650"
+                                    : "text-gray-300 dark:text-gray-600"
                               }`}
                             >
                               {date.getDate()}
@@ -882,7 +882,7 @@ export default function TutorCalendar() {
                                 ? "bg-[#C5A97A] text-white font-extrabold" 
                                 : isCurrentMonth
                                   ? "text-gray-700 dark:text-gray-200"
-                                  : "text-gray-300 dark:text-gray-650"
+                                  : "text-gray-300 dark:text-gray-600"
                             }`}
                           >
                             {date.getDate()}
@@ -1197,14 +1197,14 @@ export default function TutorCalendar() {
                 </div>
               )}
 
-              <div className="flex items-center gap-4 text-slate-650 dark:text-slate-350">
+              <div className="flex items-center gap-4 text-slate-700 dark:text-white">
                 <Icon icon="mdi:calendar" className="w-5 h-5 shrink-0 text-[#C5A97A]" />
                 <span className="text-[14px] font-bold">
                   {new Date(selectedSession.session_date).toLocaleDateString("en-US", { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 text-slate-650 dark:text-slate-350">
+              <div className="flex items-center gap-4 text-slate-700 dark:text-white">
                 <Icon icon="mdi:clock" className="w-5 h-5 shrink-0 text-[#C5A97A]" />
                 <span className="text-[14px] font-bold">
                   {formatTimeRange(selectedSession.starts_at, selectedSession.ends_at)}
@@ -1212,7 +1212,7 @@ export default function TutorCalendar() {
               </div>
 
               {/* Class Join Link */}
-              <div className="flex items-center gap-4 text-slate-650 dark:text-slate-350 pb-2 border-b border-slate-100 dark:border-white/5">
+              <div className="flex items-center gap-4 text-slate-700 dark:text-white pb-2 border-b border-slate-100 dark:border-white/5">
                 <Icon icon="mdi:link" className="w-5 h-5 shrink-0 text-[#C5A97A]" />
                 {isSessionCancelled(selectedSession) ? (
                   <span className="text-[13px] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
@@ -1230,7 +1230,7 @@ export default function TutorCalendar() {
               </div>
 
               {/* Class Video Recording Link */}
-              <div className="flex items-center justify-between text-slate-650 dark:text-slate-350">
+              <div className="flex items-center justify-between text-slate-700 dark:text-white">
                 <div className="flex items-center gap-4">
                   <Icon icon="mdi:video" className="w-5 h-5 shrink-0 text-[#C5A97A]" />
                   {selectedSession.recording_link ? (

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { initiatePaystackTransaction } from "../utils/paystackInit";
 
 const Paystack = ({
   amount,
@@ -7,8 +8,15 @@ const Paystack = ({
   metadata = {},
   onSuccess,
   onClose,
+  apiBaseUrl,
+  authToken,
+  onBeforeOpen,
+  skipServerInit = false,
 }) => {
   const [paystackReady, setPaystackReady] = useState(false);
+  const [initiating, setInitiating] = useState(false);
+  const [initError, setInitError] = useState("");
+  const openingRef = useRef(false);
 
   const isLocalHost = 
     typeof window !== "undefined" && 
@@ -44,40 +52,106 @@ const Paystack = ({
     document.body.appendChild(script);
   }, []);
 
-  const pay = () => {
+  const pay = async () => {
+    if (openingRef.current) return;
     if (!window.PaystackPop) {
       alert("Payment gateway still loading. Please try again.");
       return;
     }
 
-    const handler = window.PaystackPop.setup({
-      key: paystackPublicKey,
-      email: email,
-      amount: Math.round(Number(amount) * 100),
-      currency: "NGN",
-      ref: reference,
-      metadata: metadata,
+    openingRef.current = true;
+    setInitError("");
+    let effectiveRef = reference;
+    let effectiveMetadata = metadata;
 
-      callback: (response) => {
-        if (onSuccess) onSuccess(response);
-      },
+    try {
+      const hasStudentTarget =
+        Boolean(metadata?.student_id) ||
+        (Array.isArray(metadata?.students) && metadata.students.length > 0);
 
-      onClose: () => {
-        if (onClose) onClose();
-      },
-    });
+      if (onBeforeOpen) {
+        setInitiating(true);
+        const prepared = await onBeforeOpen({ reference: effectiveRef, metadata: effectiveMetadata });
+        if (prepared?.reference) effectiveRef = prepared.reference;
+        if (prepared?.metadata) effectiveMetadata = prepared.metadata;
+      } else if (!skipServerInit && hasStudentTarget) {
+        setInitiating(true);
+        const initRes = await initiatePaystackTransaction({
+          apiBaseUrl,
+          token: authToken,
+          payload: {
+            ...effectiveMetadata,
+            reference: effectiveRef,
+          },
+        });
+        if (initRes?.reference) {
+          effectiveRef = initRes.reference;
+        }
+      }
+    } catch (err) {
+      setInitError(err?.message || "Unable to prepare payment session. Please retry.");
+      openingRef.current = false;
+      setInitiating(false);
+      return;
+    } finally {
+      setInitiating(false);
+    }
 
-    handler.openIframe();
+    try {
+      const handler = window.PaystackPop.setup({
+        key: paystackPublicKey,
+        email: email,
+        amount: Math.round(Number(amount) * 100),
+        currency: "NGN",
+        ref: effectiveRef,
+        metadata: effectiveMetadata,
+
+        callback: (response) => {
+          openingRef.current = false;
+          if (onSuccess) {
+            onSuccess({
+              ...(response || {}),
+              reference: response?.reference || effectiveRef,
+            });
+          }
+        },
+
+        onClose: () => {
+          openingRef.current = false;
+          if (onClose) onClose();
+        },
+      });
+
+      handler.openIframe();
+    } catch (setupErr) {
+      openingRef.current = false;
+      setInitError(setupErr?.message || "Failed to open Paystack checkout.");
+    }
   };
 
   return (
-    <button
-      onClick={pay}
-      disabled={!paystackReady}
-      className="w-full py-5 rounded-xl bg-[#0F2843] text-white font-black text-lg shadow-xl hover:shadow-[#0F284344] transition-all hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:translate-y-0"
-    >
-      {paystackReady ? "Pay with Paystack" : "Loading Gateway..."}
-    </button>
+    <div className="w-full space-y-2">
+      {initError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700"
+        >
+          {initError}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={pay}
+        disabled={!paystackReady || initiating}
+        className="w-full py-5 rounded-xl bg-[#0F2843] text-white font-black text-lg shadow-xl hover:shadow-[#0F284344] transition-all hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:translate-y-0"
+      >
+        {!paystackReady
+          ? "Loading Gateway..."
+          : initiating
+            ? "Preparing Payment..."
+            : "Pay with Paystack"}
+      </button>
+    </div>
   );
 };
 

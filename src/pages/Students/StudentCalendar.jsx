@@ -923,7 +923,7 @@ export default function StudentCalendar() {
                                 ? "bg-[#C5A97A] text-white font-extrabold" 
                                 : isCurrentMonth
                                   ? "text-gray-700 dark:text-gray-200"
-                                  : "text-gray-300 dark:text-gray-650"
+                                  : "text-gray-300 dark:text-gray-600"
                             }`}
                           >
                             {date.getDate()}

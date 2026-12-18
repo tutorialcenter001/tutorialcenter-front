@@ -350,6 +350,7 @@ export default function CampaignPayment() {
                     email={payerEmail}
                     amount={totalAmount}
                     reference={`TC-CAMP-${Date.now()}-${studentData?.data?.id || 'std'}`}
+                    apiBaseUrl={API_BASE_URL}
                     metadata={paystackMetadata}
                     onSuccess={handlePaystackSuccess}
                     onClose={closeModal}

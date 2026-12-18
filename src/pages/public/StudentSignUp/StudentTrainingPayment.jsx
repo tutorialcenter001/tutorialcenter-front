@@ -133,8 +133,12 @@ export const StudentTrainingPayment = () => {
         const examTrack = isOlevel
           ? (studentData?.selectedExamTrack || "WAEC")
           : (Number(courseId) === 1 ? "JAMB" : "WAEC");
+        const courseEnrollmentId =
+          studentData?.selectedEnrollments?.[courseId]?.course_enrollment_id ||
+          duration?.course_enrollment_id;
         return {
           course_id: Number(courseId),
+          course_enrollment_id: courseEnrollmentId ? Number(courseEnrollmentId) : undefined,
           billing_cycle: duration.duration,
           price: Number(duration.price || 0),
           subjects: selectedSubjects[courseId] || [],
@@ -619,6 +623,7 @@ export const StudentTrainingPayment = () => {
               amount={totalAmount}
               email={payerEmail}
               reference={`TC-${Date.now()}-${studentData?.id || "std"}`}
+              apiBaseUrl={API_BASE_URL}
               metadata={paystackMetadata}
               onSuccess={handlePaystackSuccess}
               onClose={() => setShowModal(false)}

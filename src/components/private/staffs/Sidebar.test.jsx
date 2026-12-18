@@ -33,7 +33,7 @@ describe("StaffSidebar Help item", () => {
   });
 
   test.each(["admin", "coo", "csa", "moderator"])(
-    "renders Help as non-clickable with Soon badge for %s role",
+    "renders Help as a clickable link to /staffs/help for %s role",
     (role) => {
       localStorage.setItem("staff_role", role);
       localStorage.setItem(
@@ -50,10 +50,9 @@ describe("StaffSidebar Help item", () => {
         />
       );
 
-      expect(screen.queryByRole("link", { name: /Help/i })).not.toBeInTheDocument();
-      expect(screen.getByTitle("Help (Soon)")).toBeInTheDocument();
-      expect(screen.getByText("Help")).toBeInTheDocument();
-      expect(screen.getByText("Soon")).toBeInTheDocument();
+      const helpLink = screen.getByRole("link", { name: /Help/i });
+      expect(helpLink).toHaveAttribute("href", "/staffs/help");
+      expect(screen.queryByTitle("Help (Soon)")).not.toBeInTheDocument();
     }
   );
 });

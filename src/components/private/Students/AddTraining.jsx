@@ -131,11 +131,16 @@ export default function AddTraining({ onBack, onSuccess, onRenewCourse }) {
       for (const course of selectedCourses) {
         currentTitle = course.title || `Course #${course.id}`;
         const billingCycle = durations[course.id]?.duration || "monthly";
+        const courseSubjects = subjectIdsFor(course.id);
+        const isOlevel = [2, 3, 4].includes(Number(course.id));
+        const examTrack = isOlevel ? "WAEC" : (Number(course.id) === 1 ? "JAMB" : "WAEC");
 
         const response = await axios.post(`${API_BASE_URL}/api/course/enrollment`, {
           student_id: studentId,
           course_id: Number(course.id),
-          billing_cycle: billingCycle
+          billing_cycle: billingCycle,
+          subjects: courseSubjects,
+          exam_track: examTrack,
         }, { headers, timeout: 30000 });
 
         const enrollment = response.data?.enrollment;
@@ -193,6 +198,7 @@ export default function AddTraining({ onBack, onSuccess, onRenewCourse }) {
       const duration = selectedDurations[course.id];
       return {
         course_id: Number(course.id),
+        course_enrollment_id: enrollment?.course_enrollment_id || undefined,
         billing_cycle: enrollment?.billing_cycle || duration?.duration || "monthly",
         price: Number(enrollment?.cost ?? duration?.price ?? 0),
         subjects: subjectIdsFor(course.id)
@@ -527,6 +533,9 @@ export default function AddTraining({ onBack, onSuccess, onRenewCourse }) {
         selectedDuration={selectedDurationLabel}
         amount={totalAmount}
         email={student?.email}
+        reference={`TC-ADD-${Date.now()}-${student?.id || "std"}`}
+        apiBaseUrl={API_BASE_URL}
+        authToken={token}
         metadata={paystackMetadata}
         bankEnrollments={bankEnrollments}
         studentId={student?.id}

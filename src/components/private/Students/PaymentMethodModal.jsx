@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Paystack from "../../Paystack";
 import BankTransferPayment from "./BankTransferPayment";
 import { Icon } from "@iconify/react";
@@ -12,6 +12,9 @@ export default function PaymentMethodModal({
   selectedDuration, 
   amount = 0, 
   email,
+  reference: propReference,
+  apiBaseUrl,
+  authToken,
   metadata = {},
   bankEnrollments = [],
   studentId,
@@ -24,6 +27,13 @@ export default function PaymentMethodModal({
 }) {
   const [pendingDetails, setPendingDetails] = useState(null);
   const [copiedRef, setCopiedRef] = useState("");
+  const generatedRef = useRef(`TC-PAY-${Date.now()}`);
+
+  useEffect(() => {
+    if (isOpen) {
+      generatedRef.current = `TC-PAY-${Date.now()}`;
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && !selectedMethod) {
@@ -83,7 +93,7 @@ export default function PaymentMethodModal({
 
   if (!isOpen) return null;
 
-  const reference = `TC-PAY-${Date.now()}`;
+  const reference = propReference || generatedRef.current;
 
   const handleCopyReference = (refText) => {
     if (!refText) return;
@@ -292,6 +302,8 @@ export default function PaymentMethodModal({
             amount={amount}
             email={email}
             reference={reference}
+            apiBaseUrl={apiBaseUrl}
+            authToken={authToken}
             metadata={metadata}
             onSuccess={onContinue}
             onClose={() => {}}

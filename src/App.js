@@ -68,6 +68,8 @@ const StaffRegistration = lazy(() => import("./pages/staffs/admin/StaffRegistrat
 const StaffManagement = lazy(() => import("./pages/staffs/admin/StaffManagement.jsx"));
 const AdminPaymentHistory = lazy(() => import("./pages/staffs/admin/AdminPaymentHistory.jsx"));
 const AdminHelp = lazy(() => import("./pages/staffs/admin/AdminHelp.jsx"));
+const AdminPaymentHelp = lazy(() => import("./pages/staffs/admin/AdminPaymentHelp.jsx"));
+const AdminStudentManagementHelp = lazy(() => import("./pages/staffs/admin/AdminStudentManagementHelp.jsx"));
 const AdminAssessments = lazy(() => import("./pages/staffs/admin/AdminAssessments.jsx"));
 const TutorDashboard = lazy(() => import("./pages/staffs/tutor/TutorDashboard.jsx"));
 const TutorMasterClass = lazy(() => import("./pages/staffs/tutor/TutorMasterClass.jsx"));
@@ -342,6 +344,8 @@ function App() {
               <Route path="/staffs/manage-exams/:bodyId/subjects/:subjectId/years/:yearId/questions" element={<ExamQuestionList />} />
               <Route path="/staffs/payments" element={<AdminPaymentHistory />} />
               <Route path="/staffs/help" element={<AdminHelp />} />
+              <Route path="/staffs/help/payments" element={<AdminPaymentHelp />} />
+              <Route path="/staffs/help/student-management" element={<AdminStudentManagementHelp />} />
             </Route>
 
             {/* Catch-all Not Found Route */}

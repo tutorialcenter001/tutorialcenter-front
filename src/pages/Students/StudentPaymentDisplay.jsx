@@ -840,12 +840,29 @@ export default function StudentPaymentDisplay() {
           selectedDuration={selectedDuration}
           amount={calculatedPrice}
           email={student?.email}
+          reference={`TC-REN-${Date.now()}-${student?.id || "std"}`}
+          apiBaseUrl={API_BASE_URL}
+          authToken={token}
           metadata={{
             type: "course_renewal",
+            is_renewal: true,
             student_id: student?.id,
             course_id: selectedPayment?.enrollment?.course_id || selectedPayment?.course_id,
+            course_enrollment_id:
+              bankEnrollments?.[0]?.enrollmentId ||
+              selectedPayment?.course_enrollment_id ||
+              selectedPayment?.enrollment_id ||
+              selectedPayment?.enrollment?.id ||
+              undefined,
             billing_cycle: selectedDuration,
             price: calculatedPrice,
+            subjects:
+              bankEnrollments?.[0]?.subjects ||
+              selectedPayment?.subjects
+                ?.map((s) => (typeof s === "object" && s !== null ? (s.subject_id || s.id) : s))
+                .filter((id) => Number(id) > 0)
+                .map(Number) ||
+              undefined,
           }}
           bankEnrollments={bankEnrollments}
           studentId={student?.id}

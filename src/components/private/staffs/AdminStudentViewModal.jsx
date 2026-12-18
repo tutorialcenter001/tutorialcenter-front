@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { Icon } from "@iconify/react";
 import StudentPaymentsRecovery from "./StudentPaymentsRecovery.jsx";
+import JambEnrollmentRepairPanel from "./JambEnrollmentRepairPanel.jsx";
 import { isReadOnlyStaff } from "../../../utils/roleUtils.js";
 
 
@@ -104,6 +105,7 @@ export default function AdminStudentViewModal({ studentId, onClose, onUpdate, is
   const [actionLoading, setActionLoading] = useState(false);
 
   // Subject Management modal state (Administrator only: Add, Substitute, Remove)
+  const [jambRepairTarget, setJambRepairTarget] = useState(null);
   const [subjectModalAction, setSubjectModalAction] = useState(null); // 'swap' | 'add' | 'remove' | null
   const [targetCourseForSubject, setTargetCourseForSubject] = useState(null);
   const [targetSubjectToActOn, setTargetSubjectToActOn] = useState(null);
@@ -171,7 +173,7 @@ export default function AdminStudentViewModal({ studentId, onClose, onUpdate, is
       setEditForm({
         firstname: data.information?.firstname || data.firstname || "",
         surname: data.information?.surname || data.surname || "",
-        email: data.email || "",
+        email: data.information?.email || data.email || "",
         tel: data.information?.tel || data.tel || "",
         department: data.information?.department || data.department || "",
         gender: data.information?.gender || data.gender || "",
@@ -1071,6 +1073,36 @@ export default function AdminStudentViewModal({ studentId, onClose, onUpdate, is
                           </div>
                         </div>
 
+                        {isAdmin && isJamb && (currentSubjectCount > maxSubjects || currentSubjectCount === 0) && ce?.enrollment_id && (
+                          <div className="space-y-3">
+                            <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                              {currentSubjectCount === 0
+                                ? "This JAMB enrollment has no confirmed subjects yet. Match or confirm up to 4 JAMB subjects."
+                                : "This JAMB enrollment is over the subject limit. Match the subject list to the linked registration payment."}
+                            </p>
+                            {jambRepairTarget === `${studentId}:${ce.enrollment_id}` ? (
+                              <JambEnrollmentRepairPanel
+                                key={jambRepairTarget}
+                                apiBase={API_BASE_URL}
+                                token={token}
+                                studentId={studentId}
+                                enrollmentId={ce.enrollment_id}
+                                onApplied={({ remaining_count }) => {
+                                  setJambRepairTarget(null);
+                                  setToast({ type: "success", message: `JAMB corrected. ${remaining_count} confirmed subject(s) kept.` });
+                                  fetchStudentDetails();
+                                  onUpdate?.();
+                                }}
+                              />
+                            ) : (
+                              <button type="button" className="rounded-lg bg-[#123451] px-4 py-2 text-sm font-semibold text-white"
+                                onClick={() => setJambRepairTarget(`${studentId}:${ce.enrollment_id}`)}>
+                                {currentSubjectCount === 0 ? "Confirm JAMB subjects" : "Match subjects to payment"}
+                              </button>
+                            )}
+                          </div>
+                        )}
+
                         {/* Subjects Registered Under this Course */}
                         {courseSubjects.length > 0 ? (
                           <div className="flex flex-wrap gap-2 pt-0.5">
@@ -1221,12 +1253,18 @@ export default function AdminStudentViewModal({ studentId, onClose, onUpdate, is
             <div className="space-y-3">
               <label className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">Payments & Recovery</label>
               <StudentPaymentsRecovery 
-                studentEmail={student?.email} 
+                studentEmail={studentInfo?.email || student?.email}
+                studentTel={studentInfo?.tel || student?.tel}
+                initialPayments={paymentsList}
                 studentId={studentId} 
                 API_BASE_URL={API_BASE_URL} 
                 token={token} 
                 apiPrefix={apiPrefix} 
-                isPreview={isPreview} 
+                isPreview={isPreview}
+                onRecovered={() => {
+                  fetchStudentDetails();
+                  if (onUpdate) onUpdate();
+                }}
               />
             </div>
           </div>
